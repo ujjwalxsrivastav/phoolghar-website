@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Phoolghar Admin</title>
+<style>body{font-family:system-ui;background:#1a0b10;color:#f5e9d5;margin:0;padding:20px}h1{color:#d4af37}.card{background:#2a121c;border:1px solid #d4af3755;border-radius:14px;padding:16px;margin:12px 0}input,button,select{padding:10px;border-radius:8px;border:1px solid #d4af37;background:#1a0b10;color:#f5e9d5}button{background:#d4af37;color:#1a0b10;font-weight:700;cursor:pointer}a{color:#d4af37}.badge{background:#d4af37;color:#1a0b10;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:700}</style></head>
+<body><h1>Phoolghar — Admin Panel</h1><div id="login"><p>Password daalo:</p><input type="password" id="pw" placeholder="Password"> <button onclick="login()">Login</button><p id="err" style="color:#ff8a8a"></p></div>
+<div id="panel" style="display:none"><p><button onclick="load()">Refresh Leads</button> <span id="count"></span></p><div id="leads"></div></div>
+<script>
+var PASS='phoolghar@2026';
+function login(){if(document.getElementById('pw').value===PASS){sessionStorage.setItem('pg','1');show()}else{document.getElementById('err').textContent='Galat password'}}
+function show(){document.getElementById('login').style.display='none';document.getElementById('panel').style.display='block';load()}
+if(sessionStorage.getItem('pg'))show();
+function val(f){return f&&f.stringValue?f.stringValue:''}
+function load(){fetch('https://firestore.googleapis.com/v1/projects/klinixy-68521/databases/(default)/documents/phoolgharLeads?pageSize=100').then(function(r){return r.json()}).then(function(j){var docs=j.documents||[];document.getElementById('count').textContent='Total leads: '+docs.length;document.getElementById('leads').innerHTML=docs.length?docs.map(function(d){var f=d.fields||{};var rows=Object.keys(f).map(function(k){return '<div><b>'+k+':</b> '+val(f[k])+'</div>'}).join('');return '<div class="card">'+rows+'</div>'}).join(''):'<p>Abhi koi lead nahi aayi.</p>'}).catch(function(e){document.getElementById('leads').textContent='Error: '+e})}
+</script></body></html>

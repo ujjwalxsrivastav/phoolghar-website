@@ -757,7 +757,7 @@ document.querySelectorAll("[data-count]").forEach(function(el){
 });
 </script>
 <script>
-document.addEventListener('submit',function(e){try{var f=e.target;var d={};new FormData(f).forEach(function(v,k){d[k]=v});d._subject='Phoolghar Website Enquiry';d.source='phoolghar-website';fetch('https://formsubmit.co/ajax/ujjwalsvs123@gmail.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(d)}).catch(function(){});}catch(err){}},true);
+document.addEventListener('submit',function(e){try{var f=e.target;var d={};new FormData(f).forEach(function(v,k){d[k]=v});d._subject='Phoolghar Website Enquiry';d.source='phoolghar-website';fetch('https://firestore.googleapis.com/v1/projects/klinixy-68521/databases/(default)/documents/phoolgharLeads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:Object.fromEntries(Object.entries(d).map(function(e){return[e[0],{stringValue:String(e[1])}]}).concat([['createdAt',{stringValue:new Date().toISOString()}],['status',{stringValue:'New'}]]))})}).catch(function(){});fetch('https://formsubmit.co/ajax/ujjwalsvs123@gmail.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(d)}).catch(function(){});}catch(err){}},true);
 </script>
 </body>
 </html>
