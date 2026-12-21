@@ -1,0 +1,1 @@
+function e(e){let t=new Blob([JSON.stringify(e,null,2)],{type:`application/json`}),n=URL.createObjectURL(t),r=document.createElement(`a`);r.href=n,r.download=`${e.name||`project`}.json`,r.click(),URL.revokeObjectURL(n)}export{e as t};
