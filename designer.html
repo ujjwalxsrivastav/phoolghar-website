@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phoolghar — 3D Stage Designer</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Inter,system-ui,sans-serif}
+body{background:#0f172a;color:#fff;overflow:hidden}
+#scene{position:fixed;inset:0}
+.top{position:fixed;top:0;left:0;right:0;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(#000a,transparent);z-index:5}
+.top b{font-size:20px}.top small{display:block;color:#fbcfe8}
+.panel{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:min(680px,94vw);background:#ffffffee;color:#17203a;border-radius:22px;padding:16px;z-index:5;box-shadow:0 24px 50px #0008;max-height:46vh;overflow:auto}
+.panel h3{font-size:15px;margin:10px 0 8px}.panel h3:first-child{margin-top:0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:9px 14px;border-radius:999px;border:2px solid #e2e8f0;background:#fff;font-weight:700;cursor:pointer;font-size:13px}
+.chip.active{border-color:#db2777;background:#fdf2f8;color:#be185d}
+.swatch{width:40px;height:40px;border-radius:50%;cursor:pointer;border:3px solid #fff;box-shadow:0 4px 12px #0003}
+.swatch.active{outline:3px solid #db2777}
+.btn{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;border:0;padding:13px 18px;border-radius:14px;font-weight:800;cursor:pointer;flex:1;font-size:15px}
+.btn.ghost{background:#f1f5f9;color:#17203a}
+.hint{position:fixed;top:78px;left:50%;transform:translateX(-50%);background:#0009;padding:7px 14px;border-radius:999px;font-size:12px;z-index:5;white-space:nowrap}
+@media(max-width:600px){.panel{max-height:52vh}}
+</style></head><body>
+<div id="scene"></div>
+<div class="top"><div><b>🌸 Phoolghar</b><small>3D Stage Designer — shaadi se pehle, phone par dekho</small></div>
+<a href="./" style="color:#fff;font-weight:700">← Website</a></div>
+<div class="hint">👆 Drag karke ghumao • Pinch/scroll se zoom</div>
+
+<div class="panel">
+<h3>1️⃣ Stage Style Chuno</h3>
+<div class="row" id="styles">
+<button class="chip active" data-style="royal">👑 Royal Palace</button>
+<button class="chip" data-style="floral">🌸 Floral Garden</button>
+<button class="chip" data-style="minimal">✨ Modern Minimal</button>
+</div>
+<h3>2️⃣ Rang Badlo</h3>
+<div class="row" id="colors">
+<div class="swatch active" data-c="0xdb2777" data-c2="0xf59e0b" style="background:linear-gradient(135deg,#db2777,#f59e0b)"></div>
+<div class="swatch" data-c="0x7c3aed" data-c2="0xec4899" style="background:linear-gradient(135deg,#7c3aed,#ec4899)"></div>
+<div class="swatch" data-c="0xdc2626" data-c2="0xfacc15" style="background:linear-gradient(135deg,#dc2626,#facc15)"></div>
+<div class="swatch" data-c="0x0891b2" data-c2="0x67e8f9" style="background:linear-gradient(135deg,#0891b2,#67e8f9)"></div>
+<div class="swatch" data-c="0x16a34a" data-c2="0xfde68a" style="background:linear-gradient(135deg,#16a34a,#fde68a)"></div>
+<div class="swatch" data-c="0xf8fafc" data-c2="0xd4af37" style="background:linear-gradient(135deg,#f8fafc,#d4af37)"></div>
+</div>
+<h3>3️⃣ Din / Raat</h3>
+<div class="row" id="times">
+<button class="chip" data-t="day">☀️ Din</button>
+<button class="chip active" data-t="evening">🌇 Shaam</button>
+<button class="chip" data-t="night">🌙 Raat (Lights)</button>
+</div>
+<div class="row" style="margin-top:16px">
+<button class="btn" onclick="walk()">🚶 Gate se Stage tak Chalo</button>
+<button class="btn ghost" style="flex:0 0 auto" onclick="shareDesign()">💬 WhatsApp par Bhejo</button>
+</div>
+</div>
+
+<script>
+var scene=new THREE.Scene();
+var camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,200);
+camera.position.set(0,4.5,26);
+var renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
+document.getElementById('scene').appendChild(renderer.domElement);
+
+var sun=new THREE.DirectionalLight(0xffd9a0,2.2);sun.position.set(12,18,10);sun.castShadow=true;scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff,.55));
+scene.background=new THREE.Color(0x2b1b3d);scene.fog=new THREE.Fog(0x2b1b3d,40,90);
+
+function mat(c,r){return new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?.7:r,metalness:.08})}
+function box(w,h,d,c,x,y,z,parent){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;(parent||scene).add(m);return m}
+function cyl(rt,rb,h,c,x,y,z,parent){var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),mat(c));m.position.set(x,y,z);m.castShadow=true;(parent||scene).add(m);return m}
+function ball(r,c,x,y,z,parent){var m=new THREE.Mesh(new THREE.SphereGeometry(r,16,16),mat(c,.5));m.position.set(x,y,z);(parent||scene).add(m);return m}
+
+/* garden */
+var ground=new THREE.Mesh(new THREE.PlaneGeometry(70,70),mat(0x2f7d32,.95));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+box(4.4,.06,34,0xf5e6c8,0,.03,4); /* pathway */
+for(var i=0;i<26;i++){var side=i%2?1:-1;ball(.32,[0xdb2777,0xf59e0b,0xec4899,0xfacc15][i%4],side*3.1,.35,17-i*1.25)}
+for(var t=0;t<14;t++){var tx=(t%2?1:-1)*(8+Math.random()*10),tz=-14+Math.random()*34;
+ cyl(.22,.3,2.4,0x6b4423,tx,1.2,tz);ball(1.6,0x1b5e20,tx,3.6,tz);ball(1.1,0x2e7d32,tx+.9,3,tz+.4)}
+/* gate */
+var gate=new THREE.Group();scene.add(gate);
+box(.7,6,.7,0xf8fafc,-3.4,3,19,gate);box(.7,6,.7,0xf8fafc,3.4,3,19,gate);
+box(8.4,.8,.8,0xd4af37,0,6.2,19,gate);
+for(var g=0;g<9;g++)ball(.3,g%2?0xdb2777:0xf59e0b,-3.2+g*.8,5.55,19,gate);
+/* chairs */
+for(var r=0;r<4;r++)for(var cI=0;cI<6;cI++){var cx=(cI<3?-1:1)*(3.6+(cI%3)*1.5),cz=9-r*2.2;
+ box(.85,.12,.85,0xffffff,cx,.55,cz);box(.85,1,.12,0xffffff,cx,1.05,cz+.42);box(.9,.5,.1,0xdb2777,cx,1.25,cz+.48)}
+
+/* stage (rebuildable) */
+var stage=null,theme={c:0xdb2777,c2:0xf59e0b},style='royal',lights=[];
+function buildStage(){
+ if(stage)scene.remove(stage);lights=[];
+ stage=new THREE.Group();scene.add(stage);
+ box(16,.9,7,0xf8fafc,0,.45,-12,stage);               /* platform */
+ box(16.6,.25,7.6,theme.c2,0,.95,-12,stage);          /* gold trim */
+ box(5,.5,2.2,0xe2e8f0,0,.25,-7.6,stage);             /* steps */
+ box(17,9,.5,theme.c,0,5.4,-15.6,stage);              /* backdrop */
+ if(style==='royal'){
+  [-7.4,-2.5,2.5,7.4].forEach(function(x){cyl(.42,.5,8.6,0xf8fafc,x,5.2,-14.9,stage);ball(.55,theme.c2,x,9.8,-14.9,stage)});
+  var arch=new THREE.Mesh(new THREE.TorusGeometry(3.4,.32,14,40,Math.PI),mat(theme.c2,.35));
+  arch.position.set(0,5.6,-14.7);stage.add(arch);
+  box(18,1,1,theme.c2,0,10.2,-15.2,stage);
+ }else if(style==='floral'){
+  for(var f=0;f<70;f++){var a=Math.random()*Math.PI,rad=3.6+Math.random()*.7;
+   ball(.3,[theme.c,theme.c2,0xec4899,0xffffff][f%4],Math.cos(a)*rad,5.4+Math.sin(a)*rad,-14.8,stage)}
+  [-7.6,7.6].forEach(function(x){for(var k=0;k<9;k++)ball(.42,k%2?theme.c:0xffffff,x,1.6+k*.95,-14.8,stage)});
+ }else{
+  [-6,0,6].forEach(function(x){box(.28,8.6,.28,theme.c2,x,5.2,-14.8,stage)});
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(2.6,.14,12,50),mat(theme.c2,.3));
+  ring.position.set(0,6,-14.7);stage.add(ring);
+ }
+ /* sofa + couple seats */
+ box(4.6,1.1,1.6,theme.c,0,1.6,-13.4,stage);box(4.6,1.8,.4,theme.c,0,2.6,-14.1,stage);
+ box(4.8,.25,1.8,theme.c2,0,2.2,-13.4,stage);
+ /* flower pots + lamps */
+ [-6.8,6.8].forEach(function(x){cyl(.55,.4,1,theme.c2,x,1.4,-9.6,stage);ball(.75,theme.c,x,2.4,-9.6,stage)});
+ [-8.6,8.6].forEach(function(x){cyl(.09,.09,4.6,0x334155,x,2.3,-8.6,stage);
+  var lamp=ball(.34,0xfff2b0,x,4.8,-8.6,stage);lamp.material=new THREE.MeshBasicMaterial({color:0xfff2b0});
+  var pl=new THREE.PointLight(0xffd27a,0,18);pl.position.set(x,4.8,-8.6);stage.add(pl);lights.push(pl)});
+ setTime(currentTime);
+}
+var currentTime='evening';
+function setTime(t){currentTime=t;
+ if(t==='day'){scene.background.set(0x87ceeb);scene.fog.color.set(0x87ceeb);sun.intensity=2.6;sun.color.set(0xffffff);lights.forEach(function(l){l.intensity=0})}
+ if(t==='evening'){scene.background.set(0x2b1b3d);scene.fog.color.set(0x2b1b3d);sun.intensity=2.0;sun.color.set(0xffd9a0);lights.forEach(function(l){l.intensity=14})}
+ if(t==='night'){scene.background.set(0x070b1d);scene.fog.color.set(0x070b1d);sun.intensity=.35;sun.color.set(0xaac4ff);lights.forEach(function(l){l.intensity=30})}
+}
+buildStage();
+
+/* controls: drag orbit + zoom */
+var theta=0,phi=.32,radius=27,target=new THREE.Vector3(0,3.2,-6),dragging=false,px=0,py=0,walking=0;
+function applyCam(){camera.position.set(target.x+radius*Math.sin(theta)*Math.cos(phi),
+ target.y+radius*Math.sin(phi),target.z+radius*Math.cos(theta)*Math.cos(phi));camera.lookAt(target)}
+applyCam();
+var el=renderer.domElement;
+el.addEventListener('pointerdown',function(e){dragging=true;px=e.clientX;py=e.clientY});
+addEventListener('pointerup',function(){dragging=false});
+addEventListener('pointermove',function(e){if(!dragging||walking)return;
+ theta-=(e.clientX-px)*.005;phi=Math.max(.08,Math.min(1.1,phi+(e.clientY-py)*.004));px=e.clientX;py=e.clientY;applyCam()});
+el.addEventListener('wheel',function(e){radius=Math.max(10,Math.min(42,radius+e.deltaY*.02));applyCam()});
+var pinch=0;
+el.addEventListener('touchmove',function(e){if(e.touches.length===2){var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+ if(pinch)radius=Math.max(10,Math.min(42,radius+(pinch-d)*.05));pinch=d;applyCam()}},{passive:true});
+el.addEventListener('touchend',function(){pinch=0});
+
+/* walkthrough gate -> stage */
+function walk(){if(walking)return;walking=1;var start=performance.now();
+ function step(now){var k=Math.min(1,(now-start)/6500),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  camera.position.set(Math.sin(e*9)*.35,2.1+Math.sin(e*22)*.07,23-e*29);
+  camera.lookAt(0,3.4,-13);
+  if(k<1)requestAnimationFrame(step);else{walking=0;theta=0;phi=.28;radius=20;target.set(0,3.4,-10);applyCam()}}
+ requestAnimationFrame(step)}
+function shareDesign(){
+ var txt='Namaste Phoolghar! Maine 3D Stage Designer me apna stage design kiya hai:%0AStyle: '+style+'%0AAisi hi shaadi chahiye, date book karni hai.';
+ window.open('https://wa.me/910000000000?text='+txt,'_blank')}
+
+document.querySelectorAll('#styles .chip').forEach(function(b){b.onclick=function(){
+ document.querySelectorAll('#styles .chip').forEach(function(x){x.classList.remove('active')});b.classList.add('active');
+ style=b.dataset.style;buildStage()}});
+document.querySelectorAll('#colors .swatch').forEach(function(b){b.onclick=function(){
+ document.querySelectorAll('#colors .swatch').forEach(function(x){x.classList.remove('active')});b.classList.add('active');
+ theme={c:parseInt(b.dataset.c),c2:parseInt(b.dataset.c2)};buildStage()}});
+document.querySelectorAll('#times .chip').forEach(function(b){b.onclick=function(){
+ document.querySelectorAll('#times .chip').forEach(function(x){x.classList.remove('active')});b.classList.add('active');
+ setTime(b.dataset.t)}});
+
+addEventListener('resize',function(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+(function loop(){requestAnimationFrame(loop);renderer.render(scene,camera)})();
+</script></body></html>
