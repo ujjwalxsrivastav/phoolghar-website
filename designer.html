@@ -41,7 +41,14 @@ body{background:#0f172a;color:#fff;overflow:hidden}
 <div class="swatch" data-c="0x16a34a" data-c2="0xfde68a" style="background:linear-gradient(135deg,#16a34a,#fde68a)"></div>
 <div class="swatch" data-c="0xf8fafc" data-c2="0xd4af37" style="background:linear-gradient(135deg,#f8fafc,#d4af37)"></div>
 </div>
-<h3>3️⃣ Din / Raat</h3>
+<h3>3️⃣ Extra Cheezein Lagao/Hatao</h3>
+<div class="row" id="extras">
+<button class="chip" data-x="mandap">🛕 Mandap</button>
+<button class="chip" data-x="dj">🎧 DJ Setup</button>
+<button class="chip" data-x="food">🍽️ Catering Counter</button>
+<button class="chip" data-x="photo">📸 Photo Booth</button>
+</div>
+<h3>4️⃣ Din / Raat</h3>
 <div class="row" id="times">
 <button class="chip" data-t="day">☀️ Din</button>
 <button class="chip active" data-t="evening">🌇 Shaam</button>
@@ -161,8 +168,34 @@ document.querySelectorAll('#styles .chip').forEach(function(b){b.onclick=functio
 document.querySelectorAll('#colors .swatch').forEach(function(b){b.onclick=function(){
  document.querySelectorAll('#colors .swatch').forEach(function(x){x.classList.remove('active')});b.classList.add('active');
  theme={c:parseInt(b.dataset.c),c2:parseInt(b.dataset.c2)};buildStage()}});
+var EX={};
+function extra(kind,on){
+ if(EX[kind]){scene.remove(EX[kind]);delete EX[kind];if(!on)return}
+ var g=new THREE.Group();EX[kind]=g;scene.add(g);
+ if(kind==='mandap'){[-2.2,2.2].forEach(function(x){[-2.2,2.2].forEach(function(z){cyl(.16,.2,4.4,0xd4af37,x-11,2.2,z-2,g)})});
+  box(5.6,.4,5.6,theme.c,-11,4.6,-2,g);var cone=new THREE.Mesh(new THREE.ConeGeometry(3.4,1.8,4),mat(theme.c2));cone.position.set(-11,5.7,-2);cone.rotation.y=Math.PI/4;g.add(cone);
+  box(3,.8,3,0xf8fafc,-11,.4,-2,g)}
+ if(kind==='dj'){box(5,1.2,1.6,0x111827,11,.6,-4,g);[-2,2].forEach(function(x){box(1.2,2.6,1.2,0x1f2937,11+x,1.3,-4,g);ball(.45,theme.c,11+x,1.9,-3.35,g);ball(.3,0xffffff,11+x,.9,-3.35,g)});
+  box(5.4,.3,.3,theme.c,11,3.1,-4,g)}
+ if(kind==='food'){for(var i=0;i<4;i++){box(2.6,1.1,1.2,0xffffff,-13.5,0.55,6-i*3.4,g);box(2.7,.18,1.3,theme.c2,-13.5,1.2,6-i*3.4,g);ball(.32,0xf59e0b,-13.5,1.55,6-i*3.4,g)}}
+ if(kind==='photo'){box(4.4,3.4,.3,theme.c,13,1.7,7,g);for(var f=0;f<16;f++)ball(.26,f%2?0xffffff:theme.c2,11.2+(f%8)*.52,.5+Math.floor(f/8)*2.8,7.25,g)}
+}
+document.querySelectorAll('#extras .chip').forEach(function(b){b.onclick=function(){b.classList.toggle('active');extra(b.dataset.x,b.classList.contains('active'))}});
 document.querySelectorAll('#times .chip').forEach(function(b){b.onclick=function(){
- document.querySelectorAll('#times .chip').forEach(function(x){x.classList.remove('active')});b.classList.add('active');
+ var EX={};
+function extra(kind,on){
+ if(EX[kind]){scene.remove(EX[kind]);delete EX[kind];if(!on)return}
+ var g=new THREE.Group();EX[kind]=g;scene.add(g);
+ if(kind==='mandap'){[-2.2,2.2].forEach(function(x){[-2.2,2.2].forEach(function(z){cyl(.16,.2,4.4,0xd4af37,x-11,2.2,z-2,g)})});
+  box(5.6,.4,5.6,theme.c,-11,4.6,-2,g);var cone=new THREE.Mesh(new THREE.ConeGeometry(3.4,1.8,4),mat(theme.c2));cone.position.set(-11,5.7,-2);cone.rotation.y=Math.PI/4;g.add(cone);
+  box(3,.8,3,0xf8fafc,-11,.4,-2,g)}
+ if(kind==='dj'){box(5,1.2,1.6,0x111827,11,.6,-4,g);[-2,2].forEach(function(x){box(1.2,2.6,1.2,0x1f2937,11+x,1.3,-4,g);ball(.45,theme.c,11+x,1.9,-3.35,g);ball(.3,0xffffff,11+x,.9,-3.35,g)});
+  box(5.4,.3,.3,theme.c,11,3.1,-4,g)}
+ if(kind==='food'){for(var i=0;i<4;i++){box(2.6,1.1,1.2,0xffffff,-13.5,0.55,6-i*3.4,g);box(2.7,.18,1.3,theme.c2,-13.5,1.2,6-i*3.4,g);ball(.32,0xf59e0b,-13.5,1.55,6-i*3.4,g)}}
+ if(kind==='photo'){box(4.4,3.4,.3,theme.c,13,1.7,7,g);for(var f=0;f<16;f++)ball(.26,f%2?0xffffff:theme.c2,11.2+(f%8)*.52,.5+Math.floor(f/8)*2.8,7.25,g)}
+}
+document.querySelectorAll('#extras .chip').forEach(function(b){b.onclick=function(){b.classList.toggle('active');extra(b.dataset.x,b.classList.contains('active'))}});
+document.querySelectorAll('#times .chip').forEach(function(x){x.classList.remove('active')});b.classList.add('active');
  setTime(b.dataset.t)}});
 
 addEventListener('resize',function(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
