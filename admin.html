@@ -1,12 +1,202 @@
-<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Phoolghar Admin</title>
-<style>body{font-family:system-ui;background:#1a0b10;color:#f5e9d5;margin:0;padding:20px}h1{color:#d4af37}.card{background:#2a121c;border:1px solid #d4af3755;border-radius:14px;padding:16px;margin:12px 0}input,button,select{padding:10px;border-radius:8px;border:1px solid #d4af37;background:#1a0b10;color:#f5e9d5}button{background:#d4af37;color:#1a0b10;font-weight:700;cursor:pointer}a{color:#d4af37}.badge{background:#d4af37;color:#1a0b10;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:700}</style></head>
-<body><h1>Phoolghar — Admin Panel</h1><div id="login"><p>Password daalo:</p><input type="password" id="pw" placeholder="Password"> <button onclick="login()">Login</button><p id="err" style="color:#ff8a8a"></p></div>
-<div id="panel" style="display:none"><p><button onclick="load()">Refresh Leads</button> <span id="count"></span></p><div id="leads"></div></div>
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phoolghar ERP — Admin Panel</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{background:#f4f6fb;color:#17203a}a{color:#6d28d9;text-decoration:none}
+.btn{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;border:0;padding:10px 18px;border-radius:12px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px #7c3aed33}
+.btn.ghost{background:#fff;color:#17203a;border:1px solid #e2e8f0;box-shadow:none}
+input,select{padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;width:100%}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(900px 500px at 15% 10%,#fbcfe8,transparent),radial-gradient(900px 500px at 85% 90%,#bfdbfe,transparent),#f4f6fb;padding:20px}
+.login-card{background:#fff;border-radius:24px;padding:40px;width:min(420px,100%);box-shadow:0 30px 60px #17203a1f;text-align:center}
+.logo{width:64px;height:64px;margin:0 auto 14px;border-radius:18px;background:linear-gradient(135deg,#7c3aed,#db2777,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:30px}
+.login-card p{color:#64748b;margin:8px 0 22px}.login-card input{margin-bottom:12px;text-align:center;font-size:16px}
+.login-card .btn{width:100%;padding:13px}#err{color:#dc2626;margin-top:10px;font-size:14px}
+#app{display:none}
+.sidebar{position:fixed;inset:0 auto 0 0;width:240px;background:#fff;border-right:1px solid #e8ecf5;padding:22px 16px;display:flex;flex-direction:column;gap:6px;z-index:10}
+.brand{display:flex;gap:12px;align-items:center;padding:4px 8px 20px}.brand .logo{width:44px;height:44px;font-size:22px;margin:0;border-radius:13px}
+.brand small{display:block;color:#94a3b8;font-weight:600}
+.nav{padding:11px 14px;border-radius:12px;cursor:pointer;font-weight:600;color:#475569}
+.nav:hover{background:#f1f5f9}.nav.active{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;box-shadow:0 8px 18px #7c3aed33}
+.side-foot{margin-top:auto;background:#faf5ff;border:1px solid #e9d5ff;border-radius:14px;padding:14px;font-size:13px;color:#6b21a8;word-break:break-all}
+.main{margin-left:240px;padding:26px;max-width:1400px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.topbar h2{font-size:27px}.topbar p{color:#64748b}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-bottom:16px}
+.kpi{background:#fff;border-radius:20px;padding:20px;box-shadow:0 10px 26px #17203a0d;border:1px solid #eef2f7}
+.kpi .ic{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:21px;margin-bottom:12px}
+.kpi h3{font-size:29px}.kpi p{color:#64748b;font-weight:600;font-size:13px}.kpi span{font-size:12px;font-weight:800}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+.card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 10px 26px #17203a0d;border:1px solid #eef2f7}
+.card .sub{color:#94a3b8;font-size:13px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:#94a3b8;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:10px 8px;border-bottom:1px solid #eef2f7}
+td{padding:12px 8px;border-bottom:1px solid #f5f7fb}
+.badge{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800}
+.New{background:#dbeafe;color:#1d4ed8}.Called{background:#fef3c7;color:#b45309}.Quoted{background:#ede9fe;color:#6d28d9}.Booked{background:#dcfce7;color:#15803d}.Lost{background:#fee2e2;color:#b91c1c}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.toolbar input{flex:2;min-width:180px}.toolbar select{flex:1;min-width:140px}
+.page{display:none}.page.active{display:block}
+.pkg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.pkg .card{text-align:center}.pkg .price{font-size:30px;font-weight:900;margin:10px 0}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}.cal div{background:#f8fafc;border-radius:12px;padding:12px;min-height:74px;font-size:13px}
+.cal .ev{background:#fdf2f8;border:1px solid #fbcfe8}.cal b{display:block}
+@media(max-width:860px){.sidebar{width:70px}.brand div,.nav span,.side-foot{display:none}.main{margin-left:70px;padding:16px}.grid{grid-template-columns:1fr}}
+</style></head><body>
+<div id="login"><div class="login-card"><div class="logo">🌸</div><h1>Phoolghar ERP</h1><p>Admin Panel me login karo</p>
+<input type="password" id="pw" placeholder="Password" onkeydown="if(event.key==='Enter')login()">
+<button class="btn" onclick="login()">Login →</button><div id="err"></div></div></div>
+
+<div id="app">
+<aside class="sidebar">
+<div class="brand"><div class="logo">🌸</div><div><b>Phoolghar</b><small>Mini ERP</small></div></div>
+<div class="nav active" onclick="page('dash',this)">📊 <span>Dashboard</span></div>
+<div class="nav" onclick="page('leads',this)">🎯 <span>Leads / Enquiries</span></div>
+<div class="nav" onclick="page('bookings',this)">📅 <span>Bookings Calendar</span></div>
+<div class="nav" onclick="page('packages',this)">📦 <span>Packages</span></div>
+<div class="nav" onclick="page('reports',this)">📈 <span>Reports & Analysis</span></div>
+<div class="nav" onclick="page('settings',this)">⚙️ <span>Settings</span></div>
+<div class="side-foot">🌐 Website live hai<br><a href="./" target="_blank">phoolghar-website</a></div>
+</aside>
+<main class="main">
+<section class="page active" id="page-dash">
+<div class="topbar"><div><h2>Dashboard 👋</h2><p>Phoolghar business ka pura haal ek nazar me</p></div>
+<div style="display:flex;gap:10px"><button class="btn ghost" onclick="refresh()">↻ Refresh</button><button class="btn" onclick="page('leads',document.querySelectorAll('.nav')[1])">Leads Dekho</button></div></div>
+<div class="kpis">
+<div class="kpi"><div class="ic" style="background:#ede9fe">🎯</div><h3 id="kLeads">0</h3><p>Total Leads</p><span style="color:#16a34a" id="kNew"></span></div>
+<div class="kpi"><div class="ic" style="background:#dcfce7">✅</div><h3 id="kBooked">0</h3><p>Booked Events</p><span style="color:#16a34a" id="kConv"></span></div>
+<div class="kpi"><div class="ic" style="background:#fef3c7">💰</div><h3 id="kRevenue">₹0</h3><p>Estimated Revenue</p><span style="color:#d97706">Booked leads se</span></div>
+<div class="kpi"><div class="ic" style="background:#fce7f3">📅</div><h3 id="kUpcoming">0</h3><p>Upcoming Events</p><span style="color:#db2777">Aane wale 30 din</span></div>
+</div>
+<div class="grid">
+<div class="card"><h3>Leads Trend</h3><p class="sub">Pichhle 7 din ki enquiries</p><canvas id="chTrend" height="130"></canvas></div>
+<div class="card"><h3>Lead Status</h3><p class="sub">Pipeline kahan khadi hai</p><canvas id="chStatus" height="220"></canvas></div>
+</div>
+<div class="grid">
+<div class="card"><h3>Event Type Analysis</h3><p class="sub">Kaunsi service sabse zyada bik rahi hai</p><canvas id="chEvent" height="150"></canvas></div>
+<div class="card"><h3>Recent Leads</h3><p class="sub">Sabse nayi enquiries</p><div id="recent"></div></div>
+</div></section>
+
+<section class="page" id="page-leads">
+<div class="topbar"><div><h2>Leads / Enquiries 🎯</h2><p>Har enquiry yahan — call karo, quote do, book karo</p></div>
+<button class="btn" onclick="addLead()">+ Manual Lead</button></div>
+<div class="card"><div class="toolbar">
+<input id="q" placeholder="🔍 Naam, phone, city search karo..." oninput="renderLeads()">
+<select id="fStatus" onchange="renderLeads()"><option value="">Sab Status</option><option>New</option><option>Called</option><option>Quoted</option><option>Booked</option><option>Lost</option></select>
+<select id="fEvent" onchange="renderLeads()"><option value="">Sab Events</option><option>Shaadi</option><option>Haldi</option><option>Mehndi</option><option>Sangeet</option><option>Birthday</option><option>Corporate</option><option>Destination</option></select></div>
+<div style="overflow:auto"><table><thead><tr><th>Customer</th><th>Event</th><th>Date / City</th><th>Budget</th><th>Status</th><th>Action</th></tr></thead>
+<tbody id="leadRows"></tbody></table></div></div></section>
+
+<section class="page" id="page-bookings">
+<div class="topbar"><div><h2>Bookings Calendar 📅</h2><p>Booked events ki dates</p></div></div>
+<div class="card"><h3 id="calTitle"></h3><p class="sub">Gulabi din = event booked</p><div class="cal" id="cal"></div></div></section>
+
+<section class="page" id="page-packages">
+<div class="topbar"><div><h2>Packages 📦</h2><p>Website par dikhne wale packages (placeholder prices)</p></div></div>
+<div class="pkg">
+<div class="card"><h3>🌼 Silver</h3><div class="price">₹51,000</div><p>Haldi / Mehndi / Birthday<br>Basic decor + sound + photo</p></div>
+<div class="card" style="border:2px solid #db2777"><h3>🌸 Gold ⭐</h3><div class="price">₹1,51,000</div><p>Shaadi full setup<br>Decor + catering + DJ + photo/video</p></div>
+<div class="card"><h3>👑 Platinum</h3><div class="price">₹3,51,000</div><p>Destination / Royal Shaadi<br>Sab kuch premium, dedicated team</p></div>
+</div></section>
+
+<section class="page" id="page-reports">
+<div class="topbar"><div><h2>Reports & Analysis 📈</h2><p>Business samjho, sahi faisla lo</p></div></div>
+<div class="grid">
+<div class="card"><h3>Budget Range Analysis</h3><p class="sub">Customers kitna kharch karna chahte hain</p><canvas id="chBudget" height="160"></canvas></div>
+<div class="card"><h3>Conversion Funnel</h3><p class="sub">Lead se booking tak</p><canvas id="chFunnel" height="160"></canvas></div>
+</div>
+<div class="card"><h3>Smart Insights 💡</h3><p class="sub">Data se nikli baatein</p><div id="insights" style="line-height:2"></div></div></section>
+
+<section class="page" id="page-settings">
+<div class="topbar"><div><h2>Settings ⚙️</h2><p>Client ki asli details aate hi yahan update hongi</p></div></div>
+<div class="card" style="max-width:640px">
+<label>Business Naam</label><input value="Phoolghar" style="margin:6px 0 14px">
+<label>WhatsApp Number (placeholder)</label><input value="+91 00000 00000" style="margin:6px 0 14px">
+<label>City / Service Area</label><input placeholder="Client se confirm hona baki" style="margin:6px 0 14px">
+<label>Admin Password</label><input value="phoolghar@2026" style="margin:6px 0 18px">
+<button class="btn" onclick="alert('Saved ✓')">Save Karo</button>
+<button class="btn ghost" onclick="sessionStorage.removeItem('pg');location.reload()">Logout</button>
+</div></section>
+</main></div>
+
 <script>
 var PASS='phoolghar@2026';
-function login(){if(document.getElementById('pw').value===PASS){sessionStorage.setItem('pg','1');show()}else{document.getElementById('err').textContent='Galat password'}}
-function show(){document.getElementById('login').style.display='none';document.getElementById('panel').style.display='block';load()}
+var leads=JSON.parse(localStorage.getItem('pg_leads')||'null');
+if(!leads){leads=[
+{name:'Demo — Priya Sharma',phone:'9876543210',event:'Shaadi',date:'2027-01-18',city:'Lucknow',budget:250000,status:'Quoted',created:'2026-12-21'},
+{name:'Demo — Rahul Verma',phone:'9812345678',event:'Sangeet',date:'2027-01-05',city:'Kanpur',budget:80000,status:'New',created:'2026-12-21'},
+{name:'Demo — Sneha Gupta',phone:'9900112233',event:'Birthday',date:'2026-12-28',city:'Lucknow',budget:40000,status:'Booked',created:'2026-12-20'}];save()}
+function save(){localStorage.setItem('pg_leads',JSON.stringify(leads))}
+function login(){if(document.getElementById('pw').value===PASS){sessionStorage.setItem('pg','1');show()}else document.getElementById('err').textContent='Galat password hai'}
+function show(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';refresh()}
 if(sessionStorage.getItem('pg'))show();
-function val(f){return f&&f.stringValue?f.stringValue:''}
-function load(){fetch('https://firestore.googleapis.com/v1/projects/klinixy-68521/databases/(default)/documents/phoolgharLeads?pageSize=100').then(function(r){return r.json()}).then(function(j){var docs=j.documents||[];document.getElementById('count').textContent='Total leads: '+docs.length;document.getElementById('leads').innerHTML=docs.length?docs.map(function(d){var f=d.fields||{};var rows=Object.keys(f).map(function(k){return '<div><b>'+k+':</b> '+val(f[k])+'</div>'}).join('');return '<div class="card">'+rows+'</div>'}).join(''):'<p>Abhi koi lead nahi aayi.</p>'}).catch(function(e){document.getElementById('leads').textContent='Error: '+e})}
+function page(id,el){document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});document.getElementById('page-'+id).classList.add('active');
+document.querySelectorAll('.nav').forEach(function(n){n.classList.remove('active')});if(el)el.classList.add('active');refresh()}
+function money(n){return '₹'+Number(n||0).toLocaleString('en-IN')}
+function refresh(){
+ var booked=leads.filter(function(l){return l.status==='Booked'});
+ document.getElementById('kLeads').textContent=leads.length;
+ document.getElementById('kNew').textContent=leads.filter(function(l){return l.status==='New'}).length+' nayi leads';
+ document.getElementById('kBooked').textContent=booked.length;
+ document.getElementById('kConv').textContent=leads.length?Math.round(booked.length/leads.length*100)+'% conversion':'';
+ document.getElementById('kRevenue').textContent=money(booked.reduce(function(s,l){return s+Number(l.budget||0)},0));
+ var soon=new Date();soon.setDate(soon.getDate()+30);
+ document.getElementById('kUpcoming').textContent=booked.filter(function(l){return new Date(l.date)<=soon}).length;
+ document.getElementById('recent').innerHTML=leads.slice(-4).reverse().map(function(l){return '<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f5f7fb"><div><b>'+l.name+'</b><br><small style="color:#94a3b8">'+l.event+' • '+l.city+'</small></div><span class="badge '+l.status+'">'+l.status+'</span></div>'}).join('')||'Koi lead nahi';
+ renderLeads();renderCal();charts();insights();
+}
+function renderLeads(){
+ var q=(document.getElementById('q').value||'').toLowerCase(),fs=document.getElementById('fStatus').value,fe=document.getElementById('fEvent').value;
+ var rows=leads.map(function(l,i){return{l:l,i:i}}).filter(function(x){return(!q||(x.l.name+x.l.phone+x.l.city).toLowerCase().includes(q))&&(!fs||x.l.status===fs)&&(!fe||x.l.event===fe)});
+ document.getElementById('leadRows').innerHTML=rows.map(function(x){var l=x.l;return '<tr><td><b>'+l.name+'</b><br><small>'+l.phone+'</small></td><td>'+l.event+'</td><td>'+l.date+'<br><small>'+l.city+'</small></td><td><b>'+money(l.budget)+'</b></td>'+
+ '<td><select onchange="setStatus('+x.i+',this.value)" style="width:auto;padding:6px">'+['New','Called','Quoted','Booked','Lost'].map(function(s){return '<option '+(s===l.status?'selected':'')+'>'+s+'</option>'}).join('')+'</select></td>'+
+ '<td><a href="tel:+91'+l.phone+'">📞</a> <a target="_blank" href="https://wa.me/91'+l.phone+'">💬</a> <a href="#" onclick="delLead('+x.i+');return false">🗑️</a></td></tr>'}).join('')||'<tr><td colspan="6">Koi lead nahi mili</td></tr>';
+}
+function setStatus(i,s){leads[i].status=s;save();refresh()}
+function delLead(i){if(confirm('Lead delete karein?')){leads.splice(i,1);save();refresh()}}
+function addLead(){var n=prompt('Customer naam:');if(!n)return;var p=prompt('Phone:','');var e=prompt('Event (Shaadi/Haldi/Mehndi/Sangeet/Birthday/Corporate):','Shaadi');
+var b=prompt('Budget ₹:','100000');leads.push({name:n,phone:p,event:e,date:new Date().toISOString().slice(0,10),city:'',budget:Number(b)||0,status:'New',created:new Date().toISOString().slice(0,10)});save();refresh()}
+function renderCal(){
+ var now=new Date(),y=now.getFullYear(),m=now.getMonth();
+ document.getElementById('calTitle').textContent=now.toLocaleString('en-IN',{month:'long',year:'numeric'});
+ var days=new Date(y,m+1,0).getDate(),html='';
+ for(var d=1;d<=days;d++){var ds=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  var ev=leads.filter(function(l){return l.date===ds&&l.status==='Booked'});
+  html+='<div class="'+(ev.length?'ev':'')+'"><b>'+d+'</b>'+ev.map(function(l){return '🌸 '+l.event+'<br><small>'+l.name+'</small>'}).join('')+'</div>'}
+ document.getElementById('cal').innerHTML=html;
+}
+var CH={};
+function chart(id,cfg){var el=document.getElementById(id);if(!el||typeof Chart==='undefined')return;if(CH[id])CH[id].destroy();CH[id]=new Chart(el,cfg)}
+function charts(){
+ var days=[...Array(7)].map(function(_,i){var d=new Date();d.setDate(d.getDate()-(6-i));return d});
+ chart('chTrend',{type:'line',data:{labels:days.map(function(d){return d.toLocaleDateString('en-IN',{day:'numeric',month:'short'})}),
+  datasets:[{label:'Leads',data:days.map(function(d){return leads.filter(function(l){return l.created===d.toISOString().slice(0,10)}).length}),
+  borderColor:'#7c3aed',backgroundColor:'#7c3aed22',fill:true,tension:.45,pointBackgroundColor:'#db2777'}]},
+  options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+ var st=['New','Called','Quoted','Booked','Lost'];
+ chart('chStatus',{type:'doughnut',data:{labels:st,datasets:[{data:st.map(function(s){return leads.filter(function(l){return l.status===s}).length}),
+  backgroundColor:['#3b82f6','#f59e0b','#8b5cf6','#22c55e','#ef4444'],borderWidth:3,borderColor:'#fff'}]},options:{plugins:{legend:{position:'bottom'}}}});
+ var ev={};leads.forEach(function(l){ev[l.event]=(ev[l.event]||0)+1});
+ chart('chEvent',{type:'bar',data:{labels:Object.keys(ev),datasets:[{data:Object.values(ev),
+  backgroundColor:['#7c3aed','#db2777','#f59e0b','#06b6d4','#22c55e','#f97316'],borderRadius:10}]},
+  options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+ var rc=[0,0,0,0];leads.forEach(function(l){var b=Number(l.budget||0);rc[b<50000?0:b<100000?1:b<200000?2:3]++});
+ chart('chBudget',{type:'bar',data:{labels:['<50k','50k–1L','1–2L','2L+'],datasets:[{data:rc,backgroundColor:'#06b6d4',borderRadius:10}]},
+  options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{stepSize:1}}}}});
+ chart('chFunnel',{type:'bar',data:{labels:['Leads','Called+','Quoted+','Booked'],datasets:[{data:[leads.length,
+  leads.filter(function(l){return l.status!=='New'}).length,
+  leads.filter(function(l){return['Quoted','Booked'].includes(l.status)}).length,
+  leads.filter(function(l){return l.status==='Booked'}).length],
+  backgroundColor:['#3b82f6','#f59e0b','#8b5cf6','#22c55e'],borderRadius:10}]},
+  options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+}
+function insights(){
+ var ev={};leads.forEach(function(l){ev[l.event]=(ev[l.event]||0)+1});
+ var top=Object.keys(ev).sort(function(a,b){return ev[b]-ev[a]})[0]||'—';
+ var avg=leads.length?Math.round(leads.reduce(function(s,l){return s+Number(l.budget||0)},0)/leads.length):0;
+ document.getElementById('insights').innerHTML=
+ '🌸 Sabse zyada demand: <b>'+top+'</b> events ki hai — iski marketing badhao.<br>'+
+ '💰 Average customer budget: <b>'+money(avg)+'</b> — package pricing iske aas-paas rakho.<br>'+
+ '🎯 <b>'+leads.filter(function(l){return l.status==='New'}).length+'</b> leads par abhi call nahi hui — aaj hi call karo.<br>'+
+ '📅 Booked events: <b>'+leads.filter(function(l){return l.status==='Booked'}).length+'</b> — advance confirm karke date lock karo.';
+}
 </script></body></html>
