@@ -445,15 +445,15 @@ footer a:hover{color:var(--gold2)}
       <p>Form bharo, seedha WhatsApp par message ban jayega. Jawab usi din milta hai.</p>
       <form id="enqForm" novalidate>
         <div class="f-grid">
-          <div class="field"><label for="fName">Aapka Naam *</label><input id="fName" placeholder="e.g. Rahul Sharma" autocomplete="name"></div>
-          <div class="field"><label for="fPhone">Mobile Number *</label><input id="fPhone" placeholder="98XXXXXXXX" inputmode="tel" autocomplete="tel"></div>
+          <div class="field"><label for="fName">Aapka Naam *</label><input id="fName" name="name" placeholder="e.g. Rahul Sharma" autocomplete="name"></div>
+          <div class="field"><label for="fPhone">Mobile Number *</label><input id="fPhone" name="phone" placeholder="98XXXXXXXX" inputmode="tel" autocomplete="tel"></div>
           <div class="field"><label for="fType">Event</label>
-            <select id="fType"><option>Shaadi / Wedding</option><option>Haldi</option><option>Mehndi</option><option>Sangeet</option><option>Reception</option><option>Destination Wedding</option><option>Corporate Event</option><option>Birthday / Anniversary</option><option>Kuch Aur</option></select></div>
-          <div class="field"><label for="fDate">Event Date</label><input id="fDate" type="date"></div>
-          <div class="field"><label for="fCity">City</label><input id="fCity" placeholder="Apna sheher"></div>
+            <select id="fType" name="event"><option>Shaadi / Wedding</option><option>Haldi</option><option>Mehndi</option><option>Sangeet</option><option>Reception</option><option>Destination Wedding</option><option>Corporate Event</option><option>Birthday / Anniversary</option><option>Kuch Aur</option></select></div>
+          <div class="field"><label for="fDate">Event Date</label><input id="fDate" name="date" type="date"></div>
+          <div class="field"><label for="fCity">City</label><input id="fCity" name="city" placeholder="Apna sheher"></div>
           <div class="field"><label for="fGuests">Mehmaan (andaaza)</label>
-            <select id="fGuests"><option>100 se kam</option><option selected>100 – 300</option><option>300 – 600</option><option>600 – 1000</option><option>1000 se zyada</option></select></div>
-          <div class="field full"><label for="fMsg">Kuch khaas baat?</label><textarea id="fMsg" placeholder="e.g. Palace theme chahiye, budget lagbhag 5 lakh hai…"></textarea></div>
+            <select id="fGuests" name="guests"><option>100 se kam</option><option selected>100 – 300</option><option>300 – 600</option><option>600 – 1000</option><option>1000 se zyada</option></select></div>
+          <div class="field full"><label for="fMsg">Kuch khaas baat?</label><textarea id="fMsg" name="message" placeholder="e.g. Palace theme chahiye, budget lagbhag 5 lakh hai…"></textarea></div>
         </div>
         <p class="err" id="formErr">Naam aur sahi mobile number bhar dein, phir bhejein.</p>
         <button class="btn btn-wa" type="submit">WhatsApp Par Enquiry Bhejein</button>

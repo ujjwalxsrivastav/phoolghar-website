@@ -49,10 +49,8 @@ body{background:#0f172a;color:#fff;overflow:hidden}
 </div>
 <div class="row" style="margin-top:16px">
 <button class="btn" onclick="walk()">🚶 Gate se Stage tak Chalo</button>
-<button class="btn ghost" style="flex:0 0 auto" onclick="shareDesign()">💬 WhatsApp par Bhejo</button>
-</div>
-</div>
-
+<button class="btn ghost" style="flex:0 0 auto" onclick="shareDesign()">💬 WhatsApp</button><button class="btn ghost" style="flex:0 0 auto" onclick="photo()">📸 Photo</button>
+</div><p id="est" style="margin-top:12px;font-weight:800;color:#be185d"></p></div>
 <script>
 var scene=new THREE.Scene();
 var camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,200);
@@ -150,13 +148,16 @@ function walk(){if(walking)return;walking=1;var start=performance.now();
   camera.lookAt(0,3.4,-13);
   if(k<1)requestAnimationFrame(step);else{walking=0;theta=0;phi=.28;radius=20;target.set(0,3.4,-10);applyCam()}}
  requestAnimationFrame(step)}
+var PRICES={royal:'₹1,51,000 se shuru',floral:'₹99,000 se shuru',minimal:'₹71,000 se shuru'};
+function est(){document.getElementById('est').textContent='💰 Is design ka andaz: '+PRICES[style]+' (final quote date + city par)'}
+function photo(){renderer.render(scene,camera);var a=document.createElement('a');a.download='phoolghar-stage-design.png';a.href=renderer.domElement.toDataURL('image/png');a.click()}
 function shareDesign(){
  var txt='Namaste Phoolghar! Maine 3D Stage Designer me apna stage design kiya hai:%0AStyle: '+style+'%0AAisi hi shaadi chahiye, date book karni hai.';
  window.open('https://wa.me/910000000000?text='+txt,'_blank')}
 
 document.querySelectorAll('#styles .chip').forEach(function(b){b.onclick=function(){
  document.querySelectorAll('#styles .chip').forEach(function(x){x.classList.remove('active')});b.classList.add('active');
- style=b.dataset.style;buildStage()}});
+ style=b.dataset.style;buildStage();est()}});
 document.querySelectorAll('#colors .swatch').forEach(function(b){b.onclick=function(){
  document.querySelectorAll('#colors .swatch').forEach(function(x){x.classList.remove('active')});b.classList.add('active');
  theme={c:parseInt(b.dataset.c),c2:parseInt(b.dataset.c2)};buildStage()}});
@@ -165,5 +166,5 @@ document.querySelectorAll('#times .chip').forEach(function(b){b.onclick=function
  setTime(b.dataset.t)}});
 
 addEventListener('resize',function(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-(function loop(){requestAnimationFrame(loop);renderer.render(scene,camera)})();
+est();(function loop(){requestAnimationFrame(loop);renderer.render(scene,camera)})();
 </script></body></html>

@@ -112,7 +112,7 @@ td{padding:12px 8px;border-bottom:1px solid #f5f7fb}
 <label>Business Naam</label><input value="Phoolghar" style="margin:6px 0 14px">
 <label>WhatsApp Number (placeholder)</label><input value="+91 00000 00000" style="margin:6px 0 14px">
 <label>City / Service Area</label><input placeholder="Client se confirm hona baki" style="margin:6px 0 14px">
-<label>Admin Password</label><input value="phoolghar@2026" style="margin:6px 0 18px">
+<label>Admin Password</label><input type="password" placeholder="Password yahan dikhaya nahi jata" style="margin:6px 0 18px">
 <button class="btn" onclick="alert('Saved ✓')">Save Karo</button>
 <button class="btn ghost" onclick="sessionStorage.removeItem('pg');location.reload()">Logout</button>
 </div></section>
@@ -125,9 +125,24 @@ if(!leads){leads=[
 {name:'Demo — Priya Sharma',phone:'9876543210',event:'Shaadi',date:'2027-01-18',city:'Lucknow',budget:250000,status:'Quoted',created:'2026-12-21'},
 {name:'Demo — Rahul Verma',phone:'9812345678',event:'Sangeet',date:'2027-01-05',city:'Kanpur',budget:80000,status:'New',created:'2026-12-21'},
 {name:'Demo — Sneha Gupta',phone:'9900112233',event:'Birthday',date:'2026-12-28',city:'Lucknow',budget:40000,status:'Booked',created:'2026-12-20'}];save()}
-function save(){localStorage.setItem('pg_leads',JSON.stringify(leads))}
+function save(){localStorage.setItem('pg_leads',JSON.stringify(leads.filter(function(l){return !l._id})))}
+var FS='https://firestore.googleapis.com/v1/projects/klinixy-68521/databases/(default)/documents/phoolgharLeads';
+function fv(f,k){return f&&f[k]?(f[k].stringValue||f[k].integerValue||''):''}
+function loadRemote(){
+ fetch(FS+'?pageSize=100').then(function(r){return r.json()}).then(function(j){
+  var remote=(j.documents||[]).map(function(d){var f=d.fields||{};return{
+   _id:d.name.split('/').pop(),name:fv(f,'name'),phone:fv(f,'phone'),
+   event:(fv(f,'event')||'').split(' / ')[0],date:fv(f,'date'),city:fv(f,'city'),
+   guests:fv(f,'guests'),message:fv(f,'message'),budget:Number(fv(f,'budget'))||0,
+   status:fv(f,'status')||'New',created:(fv(f,'createdAt')||'').slice(0,10)}})
+   .filter(function(l){return l.name&&l.phone});
+  var local=leads.filter(function(l){return !l._id});
+  leads=local.concat(remote);refresh();
+ }).catch(function(){});
+}
+
 function login(){if(document.getElementById('pw').value===PASS){sessionStorage.setItem('pg','1');show()}else document.getElementById('err').textContent='Galat password hai'}
-function show(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';refresh()}
+function show(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';refresh();loadRemote()}
 if(sessionStorage.getItem('pg'))show();
 function page(id,el){document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});document.getElementById('page-'+id).classList.add('active');
 document.querySelectorAll('.nav').forEach(function(n){n.classList.remove('active')});if(el)el.classList.add('active');refresh()}
@@ -151,8 +166,8 @@ function renderLeads(){
  '<td><select onchange="setStatus('+x.i+',this.value)" style="width:auto;padding:6px">'+['New','Called','Quoted','Booked','Lost'].map(function(s){return '<option '+(s===l.status?'selected':'')+'>'+s+'</option>'}).join('')+'</select></td>'+
  '<td><a href="tel:+91'+l.phone+'">📞</a> <a target="_blank" href="https://wa.me/91'+l.phone+'">💬</a> <a href="#" onclick="delLead('+x.i+');return false">🗑️</a></td></tr>'}).join('')||'<tr><td colspan="6">Koi lead nahi mili</td></tr>';
 }
-function setStatus(i,s){leads[i].status=s;save();refresh()}
-function delLead(i){if(confirm('Lead delete karein?')){leads.splice(i,1);save();refresh()}}
+function setStatus(i,s){leads[i].status=s;save();if(leads[i]._id){fetch(FS+'/'+leads[i]._id+'?updateMask.fieldPaths=status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{status:{stringValue:s}}})}).catch(function(){})}refresh()}
+function delLead(i){if(confirm('Lead delete karein?')){var id=leads[i]._id;leads.splice(i,1);save();if(id){fetch(FS+'/'+id,{method:'DELETE'}).catch(function(){})}refresh()}}
 function addLead(){var n=prompt('Customer naam:');if(!n)return;var p=prompt('Phone:','');var e=prompt('Event (Shaadi/Haldi/Mehndi/Sangeet/Birthday/Corporate):','Shaadi');
 var b=prompt('Budget ₹:','100000');leads.push({name:n,phone:p,event:e,date:new Date().toISOString().slice(0,10),city:'',budget:Number(b)||0,status:'New',created:new Date().toISOString().slice(0,10)});save();refresh()}
 function renderCal(){
