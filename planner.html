@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Phoolghar — Easy 3D Event Planner</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#fdf7ee;color:#2b1230;overflow:hidden;height:100dvh;display:flex;flex-direction:column}
+header{padding:12px 16px;display:flex;justify-content:space-between;align-items:center;background:#fff;box-shadow:0 2px 14px #0001;z-index:5}
+header b{font-size:18px}header small{display:block;color:#b45309;font-weight:700}
+header a{color:#be185d;font-weight:800;text-decoration:none;font-size:14px}
+#steps{display:flex;gap:6px;padding:10px 14px;background:#fff}
+.step{flex:1;text-align:center;padding:8px 4px;border-radius:999px;background:#f5e6f0;font-size:12px;font-weight:800;color:#9d4a6e}
+.step.on{background:linear-gradient(135deg,#db2777,#f59e0b);color:#fff}
+#templates{display:flex;gap:10px;padding:12px 14px;overflow-x:auto;background:#fff}
+.tpl{min-width:132px;border:2px solid #f3d7e6;border-radius:18px;padding:14px;background:#fff8fb;cursor:pointer;text-align:left}
+.tpl.on{border-color:#db2777;background:#fdf2f8;box-shadow:0 8px 20px #db277722}
+.tpl .em{font-size:28px}.tpl b{display:block;margin:6px 0 2px;font-size:15px}.tpl small{color:#8a6d7b}
+#wrap{flex:1;position:relative;min-height:0}
+#scene{position:absolute;inset:0;touch-action:none}
+#hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#2b1230dd;color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;z-index:4;pointer-events:none}
+#viewBtns{position:absolute;right:12px;top:52px;display:flex;flex-direction:column;gap:8px;z-index:4}
+#viewBtns button{width:52px;height:52px;border-radius:16px;border:0;background:#fff;box-shadow:0 6px 18px #0003;font-size:12px;font-weight:900;cursor:pointer}
+#viewBtns button.on{background:#db2777;color:#fff}
+#selBar{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;display:none;gap:8px;z-index:4;background:#fff;padding:8px;border-radius:999px;box-shadow:0 10px 26px #0003}
+#selBar button{border:0;background:#fdf2f8;padding:10px 14px;border-radius:999px;font-weight:800;cursor:pointer;font-size:13px}
+#tray{background:#fff;box-shadow:0 -4px 20px #0001;padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:5}
+#tray h3{font-size:13px;color:#9d4a6e;margin:2px 4px 8px}
+#objects{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.obj{min-width:82px;border:2px solid #f3d7e6;background:#fff8fb;border-radius:16px;padding:10px 6px;text-align:center;cursor:pointer}
+.obj:active{transform:scale(.95)}.obj .em{font-size:26px}.obj small{display:block;font-weight:800;font-size:11px;margin-top:4px}
+#actions{display:flex;gap:8px;margin-top:10px}
+.btn{flex:1;border:0;padding:14px;border-radius:14px;font-weight:900;font-size:15px;cursor:pointer;background:linear-gradient(135deg,#db2777,#f59e0b);color:#fff}
+.btn.ghost{background:#f5e6f0;color:#7c2d4e;flex:0 0 auto;padding:14px 16px}
+</style></head><body>
+<header><div><b>🌸 Phoolghar</b><small>Easy 3D Event Planner</small></div><a href="./">← Website</a></header>
+<div id="steps"><div class="step on" id="s1">1. Jagah Chuno</div><div class="step on" id="s2">2. Cheezein Rakho</div><div class="step" id="s3">3. 3D Dekho</div></div>
+<div id="templates"></div>
+<div id="wrap"><div id="scene"></div>
+<div id="hint">👇 Neeche se cheez chuno, fir jagah par tap karo</div>
+<div id="viewBtns"><button id="vTop" class="on" onclick="setView('top')">Upar<br>se</button><button id="v3d" onclick="setView('3d')">3D</button><button onclick="walk()">🚶<br>Chalo</button></div>
+<div id="selBar"><button onclick="rotateSel()">🔄 Ghumao</button><button onclick="scaleSel()">↔️ Bada/Chota</button><button onclick="delSel()">🗑️ Hatao</button></div>
+</div>
+<div id="tray"><h3>Cheezein — tap karke rakho 👇</h3><div id="objects"></div>
+<div id="actions"><button class="btn ghost" onclick="clearAll()">Saaf Karo</button>
+<button class="btn" onclick="shareWA()">💬 Ye Design WhatsApp Karo</button></div></div>
+
+<script>
+var TEMPLATES=[
+ {id:'garden',em:'🌿',name:'Chota Garden',size:'40 × 60 ft',w:16,d:24,floor:0x4caf50,wall:0x2e7d32},
+ {id:'big',em:'🏡',name:'Bada Garden',size:'80 × 100 ft',w:26,d:34,floor:0x43a047,wall:0x1b5e20},
+ {id:'hall',em:'🏛️',name:'Banquet Hall',size:'60 × 80 ft',w:20,d:28,floor:0xf3e5d8,wall:0xd7b899},
+ {id:'farm',em:'🌴',name:'Farmhouse',size:'100 × 120 ft',w:32,d:40,floor:0x66bb6a,wall:0x33691e}];
+var OBJECTS=[
+ {id:'stage',em:'🎤',name:'Stage'},{id:'mandap',em:'🛕',name:'Mandap'},{id:'dj',em:'🎧',name:'DJ'},
+ {id:'food',em:'🍽️',name:'Khana Counter'},{id:'photo',em:'📸',name:'Photo Booth'},
+ {id:'chairs',em:'🪑',name:'Kursiyan'},{id:'table',em:'🍰',name:'Round Table'},
+ {id:'gate',em:'🚪',name:'Entry Gate'},{id:'dance',em:'💃',name:'Dance Floor'},
+ {id:'sofa',em:'🛋️',name:'Sofa Set'},{id:'lights',em:'💡',name:'Lights'},{id:'flowers',em:'🌸',name:'Phool Sajawat'}];
+
+var scene=new THREE.Scene();scene.background=new THREE.Color(0xfdf3e3);
+var camera=new THREE.PerspectiveCamera(50,1,.1,300);
+var renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.shadowMap.enabled=true;
+document.getElementById('scene').appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,.85));
+var sun=new THREE.DirectionalLight(0xffe3b3,1.6);sun.position.set(18,26,14);sun.castShadow=true;scene.add(sun);
+
+function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.75})}
+function box(p,w,h,d,c,x,y,z){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+function cyl(p,rt,rb,h,c,x,y,z){var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,18),mat(c));m.position.set(x,y,z);m.castShadow=true;p.add(m);return m}
+function ball(p,r,c,x,y,z){var m=new THREE.Mesh(new THREE.SphereGeometry(r,14,14),mat(c));m.position.set(x,y,z);p.add(m);return m}
+
+var area=null,cur=TEMPLATES[0],placed=[],selected=null,view='top',walking=false;
+function buildArea(t){
+ cur=t;if(area)scene.remove(area);area=new THREE.Group();scene.add(area);
+ var floor=new THREE.Mesh(new THREE.BoxGeometry(t.w,.3,t.d),mat(t.floor));
+ floor.position.y=-.15;floor.receiveShadow=true;floor.name='floor';area.add(floor);
+ var grid=new THREE.GridHelper(Math.max(t.w,t.d),Math.max(t.w,t.d)/2,0xffffff,0xffffff);
+ grid.material.transparent=true;grid.material.opacity=.16;grid.position.y=.02;area.add(grid);
+ box(area,t.w,1.1,.4,t.wall,0,.55,-t.d/2);box(area,t.w,1.1,.4,t.wall,0,.55,t.d/2);
+ box(area,.4,1.1,t.d,t.wall,-t.w/2,.55,0);box(area,.4,1.1,t.d,t.wall,t.w/2,.55,0);
+ for(var i=0;i<10;i++){var x=-t.w/2+2+i*(t.w-4)/9;ball(area,.32,i%2?0xdb2777:0xf59e0b,x,1.35,-t.d/2)}
+ setView(view);
+}
+function makeObject(id){
+ var g=new THREE.Group();g.userData.id=id;
+ if(id==='stage'){box(g,8,.8,4,0xffffff,0,.4,0);box(g,8.4,.25,4.4,0xd4af37,0,.9,0);
+  box(g,8.4,4.6,.4,0xdb2777,0,3.1,-2.1);box(g,3.6,.9,1.3,0xbe185d,0,1.45,-1.2);
+  [-3.8,3.8].forEach(function(x){cyl(g,.28,.34,4.6,0xffffff,x,3.1,-1.8);ball(g,.42,0xf59e0b,x,5.6,-1.8)})}
+ if(id==='mandap'){[-1.9,1.9].forEach(function(x){[-1.9,1.9].forEach(function(z){cyl(g,.15,.18,3.6,0xd4af37,x,1.8,z)})});
+  box(g,4.8,.35,4.8,0xdb2777,0,3.8,0);var cone=new THREE.Mesh(new THREE.ConeGeometry(3,1.6,4),mat(0xf59e0b));
+  cone.position.y=4.8;cone.rotation.y=Math.PI/4;g.add(cone);box(g,2.6,.7,2.6,0xffffff,0,.35,0)}
+ if(id==='dj'){box(g,4.4,1.1,1.4,0x111827,0,.55,0);[-1.8,1.8].forEach(function(x){box(g,1,2.4,1,0x1f2937,x,1.2,0);ball(g,.38,0xdb2777,x,1.7,.55)});
+  box(g,4.8,.25,.25,0x7c3aed,0,2.8,0)}
+ if(id==='food'){for(var i=0;i<3;i++){box(g,2.2,1,1.1,0xffffff,-2.5+i*2.5,.5,0);box(g,2.3,.16,1.2,0xd4af37,-2.5+i*2.5,1.08,0);ball(g,.3,0xf59e0b,-2.5+i*2.5,1.45,0)}}
+ if(id==='photo'){box(g,4,3.2,.3,0xdb2777,0,1.6,0);for(var f=0;f<14;f++)ball(g,.24,f%2?0xffffff:0xf59e0b,-1.8+(f%7)*.6,.45+Math.floor(f/7)*2.5,.25)}
+ if(id==='chairs'){for(var r=0;r<3;r++)for(var c=0;c<5;c++){var x=-2.6+c*1.3,z=-1.6+r*1.6;
+  box(g,.8,.12,.8,0xffffff,x,.5,z);box(g,.8,.95,.12,0xffffff,x,1,z+.38);box(g,.84,.42,.08,0xdb2777,x,1.2,z+.44)}}
+ if(id==='table'){cyl(g,1.15,1.15,.14,0xffffff,0,.95,0);cyl(g,.14,.2,.95,0xd4af37,0,.48,0);ball(g,.34,0xdb2777,0,1.3,0);
+  for(var a=0;a<6;a++){var an=a/6*Math.PI*2;box(g,.55,.8,.55,0xfdf2f8,Math.cos(an)*1.75,.4,Math.sin(an)*1.75)}}
+ if(id==='gate'){[-2.6,2.6].forEach(function(x){box(g,.6,4.6,.6,0xffffff,x,2.3,0)});
+  box(g,6.4,.7,.7,0xd4af37,0,4.9,0);for(var i2=0;i2<8;i2++)ball(g,.27,i2%2?0xdb2777:0xf59e0b,-2.45+i2*.7,4.35,0)}
+ if(id==='dance'){box(g,5,.16,5,0x1f2937,0,.08,0);
+  [[-1.6,-1.6,0xdb2777],[0,0,0x7c3aed],[1.6,1.6,0x06b6d4],[-1.6,1.6,0xf59e0b],[1.6,-1.6,0x22c55e]].forEach(function(p){box(g,1.4,.05,1.4,p[2],p[0],.19,p[1])})}
+ if(id==='sofa'){box(g,3.6,.9,1.3,0x7c3aed,0,.65,0);box(g,3.6,1.3,.35,0x7c3aed,0,1.35,-.55);
+  [-2.3,2.3].forEach(function(x){box(g,1.1,.8,1.1,0xdb2777,x,.55,.3)});box(g,1.8,.45,.9,0xffffff,0,.35,1.5)}
+ if(id==='lights'){cyl(g,.09,.09,4.4,0x334155,0,2.2,0);
+  var lamp=ball(g,.4,0xfff2b0,0,4.6,0);lamp.material=new THREE.MeshBasicMaterial({color:0xfff2b0});
+  var pl=new THREE.PointLight(0xffd27a,18,16);pl.position.y=4.6;g.add(pl)}
+ if(id==='flowers'){cyl(g,.55,.4,1,0xd4af37,0,.5,0);ball(g,.85,0xdb2777,0,1.6,0);ball(g,.5,0xec4899,.55,2.1,.2);ball(g,.45,0xf59e0b,-.55,2.05,-.15)}
+ return g;
+}
+/* templates UI */
+var tplEl=document.getElementById('templates');
+TEMPLATES.forEach(function(t,i){var b=document.createElement('button');b.className='tpl'+(i===0?' on':'');
+ b.innerHTML='<span class="em">'+t.em+'</span><b>'+t.name+'</b><small>'+t.size+'</small>';
+ b.onclick=function(){document.querySelectorAll('.tpl').forEach(function(x){x.classList.remove('on')});b.classList.add('on');buildArea(t);
+  hint('✅ '+t.name+' taiyaar! Ab neeche se cheezein rakho')};tplEl.appendChild(b)});
+/* objects UI */
+var pending=null,objEl=document.getElementById('objects');
+OBJECTS.forEach(function(o){var b=document.createElement('button');b.className='obj';
+ b.innerHTML='<span class="em">'+o.em+'</span><small>'+o.name+'</small>';
+ b.onclick=function(){pending=o;hint('👆 Ab jagah par tap karo jahan '+o.name+' rakhna hai')};objEl.appendChild(b)});
+
+function hint(t){document.getElementById('hint').textContent=t}
+function setView(v){view=v;document.getElementById('vTop').classList.toggle('on',v==='top');
+ document.getElementById('v3d').classList.toggle('on',v==='3d');document.getElementById('s3').classList.toggle('on',v==='3d');
+ var s=Math.max(cur.w,cur.d);
+ if(v==='top'){camera.position.set(0,s*1.25,.01);camera.lookAt(0,0,0)}
+ else{camera.position.set(0,s*.62,s*.95);camera.lookAt(0,1,-2)}}
+function walk(){if(walking)return;walking=true;setView('3d');var st=performance.now(),d=cur.d;
+ function step(now){var k=Math.min(1,(now-st)/6000),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  camera.position.set(Math.sin(e*8)*.3,2.2,d/2+4-e*(d/2+8));camera.lookAt(0,2.4,-d/2);
+  if(k<1)requestAnimationFrame(step);else{walking=false;setView('3d')}}
+ requestAnimationFrame(step)}
+
+/* tap to place / select / drag */
+var ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),dragObj=null,downAt=0,moved=false;
+function castAt(e){var r=renderer.domElement.getBoundingClientRect();
+ ptr.x=((e.clientX-r.left)/r.width)*2-1;ptr.y=-((e.clientY-r.top)/r.height)*2+1;
+ ray.setFromCamera(ptr,camera);
+ var hits=ray.intersectObjects(placed,true);
+ if(hits.length){var o=hits[0].object;while(o.parent&&o.parent!==scene)o=o.parent;return{obj:o}}
+ var plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),pt=new THREE.Vector3();
+ ray.ray.intersectPlane(plane,pt);return{point:pt}}
+function clampPos(p){p.x=Math.max(-cur.w/2+1.5,Math.min(cur.w/2-1.5,p.x));
+ p.z=Math.max(-cur.d/2+1.5,Math.min(cur.d/2-1.5,p.z));return p}
+var el=renderer.domElement;
+el.addEventListener('pointerdown',function(e){downAt=Date.now();moved=false;
+ var hit=castAt(e);if(hit.obj&&!pending){dragObj=hit.obj;select(hit.obj)}});
+el.addEventListener('pointermove',function(e){if(!dragObj)return;moved=true;
+ var hit=castAt(e);if(hit.point){var p=clampPos(hit.point);dragObj.position.x=p.x;dragObj.position.z=p.z}});
+el.addEventListener('pointerup',function(e){
+ if(pending){var hit=castAt(e);if(hit.point){var p=clampPos(hit.point);
+   var o=makeObject(pending.id);o.position.set(p.x,0,p.z);scene.add(o);placed.push(o);select(o);
+   hint('✅ '+pending.name+' lag gaya! Aur rakho ya 3D dekho');pending=null}return}
+ if(dragObj&&!moved)select(dragObj);
+ if(!dragObj&&!moved)select(null);
+ dragObj=null});
+function select(o){selected=o;document.getElementById('selBar').style.display=o?'flex':'none';
+ placed.forEach(function(p){p.traverse(function(m){if(m.material&&m.material.emissive)m.material.emissive.setHex(p===o?0x441122:0x000000)})})}
+function rotateSel(){if(selected)selected.rotation.y+=Math.PI/4}
+function scaleSel(){if(selected){var s=selected.scale.x>=1.4?.8:selected.scale.x+.2;selected.scale.set(s,s,s)}}
+function delSel(){if(selected){scene.remove(selected);placed=placed.filter(function(p){return p!==selected});select(null)}}
+function clearAll(){placed.forEach(function(p){scene.remove(p)});placed=[];select(null);hint('Saaf ho gaya! Nayi sajawat shuru karo 🌸')}
+function shareWA(){var names=placed.map(function(p){var o=OBJECTS.find(function(x){return x.id===p.userData.id});return o?o.name:p.userData.id});
+ var txt=encodeURIComponent('Namaste Phoolghar! Maine apna event design banaya hai 🌸\nJagah: '+cur.name+' ('+cur.size+')\nCheezein: '+(names.join(', ')||'abhi sajawat baki hai')+'\nAisi hi sajawat chahiye, date book karni hai.');
+ window.open('https://wa.me/910000000000?text='+txt,'_blank')}
+
+function resize(){var w=document.getElementById('wrap');renderer.setSize(w.clientWidth,w.clientHeight);
+ camera.aspect=w.clientWidth/w.clientHeight;camera.updateProjectionMatrix();setView(view)}
+addEventListener('resize',resize);
+buildArea(cur);resize();
+(function loop(){requestAnimationFrame(loop);renderer.render(scene,camera)})();
+</script></body></html>
